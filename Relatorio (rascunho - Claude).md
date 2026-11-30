@@ -1,7 +1,7 @@
 # Previsão do vencedor de rounds de CS:GO com CNN 1D e GRU
 
 **Introdução ao Aprendizado Profundo – Segundo Trabalho – 2026-2**
-**Equipe:** [PREENCHER: nome da equipe e dos integrantes (no máximo 2)]
+**Equipe:** Bruno Costa Rossi
 **Tema (lista de sugestões):** 3 – Predição de séries temporais: comparar CNN 1D e redes recorrentes (RNN)
 **Código e dados:** repositório `TrabalhoIA` (branch `aprendizado-profundo-cnn1d-gru`), notebook `passo13_cnn1d_gru (rascunho - Claude).ipynb`, base `csgo_round_snapshots.csv`
 

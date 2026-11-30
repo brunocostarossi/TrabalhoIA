@@ -134,7 +134,7 @@ s = novo(None, "Apresentar o tema e a pergunta: o histórico do round ajuda a pr
 texto(s, 0.9, 2.0, 11.5, 1.6, "Quem vence o round?", tam=54, negrito=True, cor=CLARO, fonte=FONTE_T)
 texto(s, 0.9, 3.35, 11.5, 1.0, "CNN 1D x GRU para prever o vencedor de rounds de CS:GO", tam=26, cor=T)
 texto(s, 0.9, 5.3, 11.5, 1.2, ["Introdução ao Aprendizado Profundo – Segundo Trabalho – 2026-2",
-                               "Equipe: [PREENCHER]"], tam=16, cor=RGBColor(0xC9, 0xCD, 0xD4))
+                               "Equipe: Bruno Costa Rossi"], tam=16, cor=RGBColor(0xC9, 0xCD, 0xD4))
 
 # 2. Problema e aplicações
 s = novo("O problema",
