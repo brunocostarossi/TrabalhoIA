@@ -3,7 +3,7 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.model_selection import TimeSeriesSplit, cross_val_score
 from sklearn.metrics import accuracy_score
 
-from preparacao import carregar_dados, limpar_rotulos, marcar_rounds
+from passo1_preparacao import carregar_dados, limpar_rotulos, marcar_rounds
 
 # --- 1. Quem vence mais: por FOTO ou por ROUND? ---
 df = limpar_rotulos(marcar_rounds(pd.read_csv("csgo_round_snapshots.csv")))

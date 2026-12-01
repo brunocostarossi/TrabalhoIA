@@ -6,7 +6,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import accuracy_score
 
-from preparacao import carregar_dados
+from passo1_preparacao import carregar_dados
 from passo6_demonstracao import probabilidade_ct
 
 os.makedirs("graficos", exist_ok=True)

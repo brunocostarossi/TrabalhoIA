@@ -5,7 +5,7 @@ import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import accuracy_score
 
-from preparacao import carregar_dados
+from passo1_preparacao import carregar_dados
 
 X_treino, X_teste, y_treino, y_teste = carregar_dados()
 modelo = HistGradientBoostingClassifier(random_state=42).fit(X_treino, y_treino)

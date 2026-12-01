@@ -8,7 +8,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.model_selection import TimeSeriesSplit, cross_val_score
 
-from preparacao import carregar_dados
+from passo1_preparacao import carregar_dados
 
 # Validação cruzada temporal: divide o TREINO em 5 blocos em ordem e
 # sempre treina no passado e valida no bloco seguinte. O teste fica guardado.

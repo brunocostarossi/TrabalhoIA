@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 
-from preparacao import (PRECO_CAPACETE, PRECO_COLETE, PRECO_KIT, PRECOS,
+from passo1_preparacao import (PRECO_CAPACETE, PRECO_COLETE, PRECO_KIT, PRECOS,
                         carregar_dados)
 
 SEM_DINHEIRO = ["ct_money", "t_money", "dif_dinheiro"]

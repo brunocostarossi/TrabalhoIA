@@ -9,7 +9,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
 from sklearn.metrics import accuracy_score
 
-from preparacao import carregar_dados
+from passo1_preparacao import carregar_dados
 
 X_treino, X_teste, y_treino, y_teste = carregar_dados()
 

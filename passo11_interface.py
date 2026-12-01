@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 
-from preparacao import carregar_dados, limpar_rotulos, marcar_rounds
+from passo1_preparacao import carregar_dados, limpar_rotulos, marcar_rounds
 
 QTD_RODADAS = 150  # quantas rodadas do teste vão para a interface
 SAIDA = os.path.join("interface", "placar_dados.js")

@@ -5,7 +5,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.model_selection import TimeSeriesSplit, cross_val_score
 
-from preparacao import carregar_dados
+from passo1_preparacao import carregar_dados
 
 X_treino, _, y_treino, _ = carregar_dados(novos_atributos=True, corrigir_rotulos=True)
 validacao = TimeSeriesSplit(n_splits=5)
