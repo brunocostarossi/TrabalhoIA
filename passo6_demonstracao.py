@@ -1,7 +1,7 @@
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 
-from preparacao import carregar_dados, criar_atributos
+from passo1_preparacao import carregar_dados, criar_atributos
 
 # --- 1. Modelo final: o melhor que encontramos (Gradient Boosting + novos atributos)
 # Agora que já avaliamos no teste, treinamos com TODOS os dados: mais exemplos,

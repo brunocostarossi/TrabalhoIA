@@ -25,7 +25,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.ensemble import HistGradientBoostingClassifier
 
-from preparacao import marcar_rounds, limpar_rotulos, criar_atributos, criar_atributos_momento
+from passo1_preparacao import marcar_rounds, limpar_rotulos, criar_atributos, criar_atributos_momento
 
 SEMENTE = 42
 JANELA = 8           # quantas fotos do round a rede vê (a atual + até 7 anteriores)

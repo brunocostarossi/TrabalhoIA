@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import brier_score_loss
 
-from preparacao import carregar_dados
+from passo1_preparacao import carregar_dados
 
 # Treina só no treino: a calibração tem que ser medida em dados nunca vistos
 X_treino, X_teste, y_treino, y_teste = carregar_dados(novos_atributos=True, corrigir_rotulos=True)
