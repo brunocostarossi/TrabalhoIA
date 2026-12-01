@@ -7,13 +7,10 @@ from sklearn.metrics import brier_score_loss
 
 from passo1_preparacao import carregar_dados
 
-# Treina só no treino: a calibração tem que ser medida em dados nunca vistos
 X_treino, X_teste, y_treino, y_teste = carregar_dados(novos_atributos=True, corrigir_rotulos=True)
 modelo = HistGradientBoostingClassifier(random_state=42).fit(X_treino, y_treino)
 prob_ct = modelo.predict_proba(X_teste)[:, 1]
 
-# --- 1. Tabela de calibração ---
-# Separa as previsões em faixas de 10% e compara: o que o modelo disse x o que aconteceu
 faixas = pd.cut(prob_ct, bins=np.linspace(0, 1, 11), include_lowest=True)
 tabela = pd.DataFrame({"previsto": prob_ct, "real": y_teste.values, "faixa": faixas})
 tabela = tabela.groupby("faixa", observed=True).agg(
@@ -23,13 +20,10 @@ print("Faixa do modelo   disse   aconteceu   erro   fotos")
 for faixa, l in tabela.iterrows():
     print(f"{str(faixa):16s} {l.previsto:6.1%}   {l.real:8.1%}  {l.erro:+6.1%}  {l.fotos:6.0f}")
 
-# --- 2. Brier score: erro quadrático médio das probabilidades (0 = perfeito) ---
-# Referência: chutar sempre a taxa de vitória do CT no treino
 brier_modelo = brier_score_loss(y_teste, prob_ct)
 brier_chute = brier_score_loss(y_teste, np.full(len(y_teste), y_treino.mean()))
 print(f"\nBrier do modelo: {brier_modelo:.4f}  |  Brier do chute fixo: {brier_chute:.4f}")
 
-# --- 3. Gráfico de confiabilidade ---
 AZUL, TINTA, TINTA_2, GRADE = "#2a78d6", "#0b0b0b", "#52514e", "#e4e3df"
 fig, (ax, ax_hist) = plt.subplots(2, 1, figsize=(6, 7), sharex=True,
                                   gridspec_kw={"height_ratios": [3, 1]})

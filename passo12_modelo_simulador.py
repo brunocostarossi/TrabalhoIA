@@ -1,13 +1,3 @@
-"""Exporta o modelo do simulador (interface/simulador.html) para JavaScript.
-
-O simulador pede ao usuário só o que aparece na tabela, sem dinheiro. Por isso
-este modelo é treinado SEM as colunas de dinheiro (ct_money, t_money,
-dif_dinheiro) e sem os atributos de "momento" (que dependem da foto anterior,
-que não existe num cenário montado à mão).
-
-As árvores do HistGradientBoostingClassifier são salvas em um .js e avaliadas
-no navegador: probabilidade = sigmoide(base + soma dos valores das folhas).
-"""
 import json
 import os
 
@@ -20,19 +10,17 @@ from passo1_preparacao import (PRECO_CAPACETE, PRECO_COLETE, PRECO_KIT, PRECOS,
 
 SEM_DINHEIRO = ["ct_money", "t_money", "dif_dinheiro"]
 SAIDA = os.path.join("interface", "modelo_simulador.js")
-AMOSTRAS = os.environ.get("AMOSTRAS_VERIFICACAO")  # opcional: casos para conferir o JS
+AMOSTRAS = os.environ.get("AMOSTRAS_VERIFICACAO")  
 
 X_treino, X_teste, y_treino, y_teste = carregar_dados(novos_atributos=True, corrigir_rotulos=True)
 X_treino, X_teste = X_treino.drop(columns=SEM_DINHEIRO), X_teste.drop(columns=SEM_DINHEIRO)
 
-# --- 1. Quanto se perde sem dinheiro e sem momento? (teste, uma vez) ---
 avaliacao = HistGradientBoostingClassifier(random_state=42).fit(X_treino, y_treino)
 acertos = avaliacao.predict(X_teste) == y_teste
 print(f"Teste sem dinheiro: {acertos.mean():.4f}")
 print(f"  período de compra: {acertos[X_teste['time_left'] > 170].mean():.4f}")
 print(f"  round em andamento: {acertos[X_teste['time_left'] <= 170].mean():.4f}")
 
-# --- 2. Modelo final do simulador: treina com tudo, como no passo 6 ---
 X_tudo, y_tudo = pd.concat([X_treino, X_teste]), pd.concat([y_treino, y_teste])
 modelo = HistGradientBoostingClassifier(random_state=42).fit(X_tudo, y_tudo)
 
@@ -43,8 +31,8 @@ def arvore(preditor):
     return {
         "f": nos["feature_idx"].tolist(),
         "t": [float(x) for x in nos["num_threshold"]],
-        "e": nos["left"].tolist(),            # filho da esquerda (valor <= limiar)
-        "d": nos["right"].tolist(),           # filho da direita
+        "e": nos["left"].tolist(),            
+        "d": nos["right"].tolist(),          
         "m": nos["missing_go_to_left"].astype(int).tolist(),
         "v": [round(float(x), 7) for x in nos["value"]],
         "folha": nos["is_leaf"].astype(int).tolist(),
@@ -68,7 +56,6 @@ with open(SAIDA, "w", encoding="utf-8") as arquivo:
     arquivo.write(";\n")
 print(f"{len(exportado['arvores'])} árvores salvas em {SAIDA}")
 
-# --- 3. Casos para conferir que o JavaScript dá o mesmo resultado ---
 if AMOSTRAS:
     linhas = X_teste.sample(300, random_state=1)
     casos = []

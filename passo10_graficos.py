@@ -44,7 +44,6 @@ def gradient_boosting():
     return HistGradientBoostingClassifier(random_state=42)
 
 
-# --- 1. Linha do tempo da acurácia: cada queda é um problema corrigido ---
 X_tr, X_te, y_tr, y_te = carregar_dados(novos_atributos=True)
 X_tudo, y_tudo = pd.concat([X_tr, X_te]), pd.concat([y_tr, y_te])
 Xa_tr, Xa_te, ya_tr, ya_te = train_test_split(X_tudo, y_tudo, test_size=0.2, shuffle=True, random_state=42)
@@ -67,7 +66,6 @@ ax.set_ylim(0, 100)
 ax.set_ylabel("Acurácia no teste (%)", color=TINTA)
 salvar(fig, "linha_do_tempo_acuracia.png")
 
-# --- 2. Acurácia por vantagem de jogadores vivos ---
 vantagem = (X_te["ct_players_alive"] - X_te["t_players_alive"]).clip(-3, 3)
 por_vantagem = acertos.groupby(vantagem).mean() * 100
 fig, ax = novo_grafico("Com vantagem numérica, o modelo quase não erra")
@@ -79,7 +77,6 @@ ax.set_ylabel("Acurácia no teste (%)", color=TINTA)
 ax.set_xlabel("Diferença de jogadores vivos no momento da foto", color=TINTA)
 salvar(fig, "acuracia_por_vantagem.png")
 
-# --- 3. Importância por permutação em grupo (rótulos corrigidos) ---
 X_tr, X_te, y_tr, y_te = carregar_dados(corrigir_rotulos=True)
 modelo = gradient_boosting().fit(X_tr, y_tr)
 acc_base = accuracy_score(y_te, modelo.predict(X_te))
@@ -122,7 +119,6 @@ ax.axvline(0, color=TINTA_2, linewidth=0.8)
 ax.set_xlabel("Pontos de acurácia perdidos", color=TINTA)
 salvar(fig, "importancia_variaveis.png")
 
-# --- 4. "E se os CTs fossem morrendo?" (modelo final da demonstração) ---
 cts = [5, 4, 3, 2, 1]
 probs = [probabilidade_ct(mapa="de_inferno", tempo=90, bomba=False, ct_vivos=n, t_vivos=5,
                           ct_armas={"m4a1s": n, "usps": n}, t_armas={"ak47": 5, "glock": 5}) * 100

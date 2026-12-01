@@ -12,8 +12,6 @@ validacao = TimeSeriesSplit(n_splits=5)
 
 
 def rede(camadas):
-    # Redes neurais também precisam das colunas na mesma escala.
-    # early_stopping: separa 10% do treino e para quando a nota nele parar de subir.
     return make_pipeline(StandardScaler(), MLPClassifier(
         hidden_layer_sizes=camadas, early_stopping=True, max_iter=300, random_state=42))
 

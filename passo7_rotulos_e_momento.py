@@ -5,7 +5,6 @@ from sklearn.metrics import accuracy_score
 
 from passo1_preparacao import carregar_dados, limpar_rotulos, marcar_rounds
 
-# --- 1. Quem vence mais: por FOTO ou por ROUND? ---
 df = limpar_rotulos(marcar_rounds(pd.read_csv("csgo_round_snapshots.csv")))
 rounds = df.groupby("round_id").agg(vencedor=("round_winner", "first"),
                                     fotos=("round_winner", "size"))
@@ -14,7 +13,6 @@ print("Vitórias por ROUND:", rounds["vencedor"].value_counts(normalize=True).ro
 print("Fotos por round:   ", rounds.groupby("vencedor")["fotos"].mean().round(2).to_dict())
 print()
 
-# --- 2. Comparar versões com validação cruzada temporal (só no treino) ---
 validacao = TimeSeriesSplit(n_splits=5)
 versoes = {
     "rótulos corrigidos": dict(corrigir_rotulos=True),
@@ -27,7 +25,6 @@ for nome, opcoes in versoes.items():
                             X_treino, y_treino, cv=validacao)
     print(f"{nome:22s} validação: {notas.mean():.4f} ±{notas.std():.3f}")
 
-# --- 3. Teste final, uma vez só, com a melhor versão ---
 X_treino, X_teste, y_treino, y_teste = carregar_dados(**versoes["+ novos + momento"])
 modelo = HistGradientBoostingClassifier(random_state=42).fit(X_treino, y_treino)
 acertos = modelo.predict(X_teste) == y_teste
