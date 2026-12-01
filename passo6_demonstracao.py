@@ -1,28 +1,22 @@
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
-
 from passo1_preparacao import carregar_dados, criar_atributos
 
-# --- 1. Modelo final: o melhor que encontramos (Gradient Boosting + novos atributos)
-# Agora que já avaliamos no teste, treinamos com TODOS os dados: mais exemplos,
-# modelo um pouco melhor para usar "de verdade".
 X_treino, X_teste, y_treino, y_teste = carregar_dados(novos_atributos=True, corrigir_rotulos=True)
 X_tudo = pd.concat([X_treino, X_teste])
 y_tudo = pd.concat([y_treino, y_teste])
 modelo = HistGradientBoostingClassifier(random_state=42).fit(X_tudo, y_tudo)
 COLUNAS = X_tudo.columns
-COLUNAS_ORIGINAIS = carregar_dados()[0].columns  # as 103 colunas antes da engenharia
+COLUNAS_ORIGINAIS = carregar_dados()[0].columns
 
 
 def montar_linha(mapa, tempo, bomba, ct_vivos, t_vivos, ct_armas, t_armas,
                  ct_vida=None, t_vida=None, ct_dinheiro=0, t_dinheiro=0,
                  ct_colete=True, t_colete=True, ct_kits=0, ct_score=0, t_score=0):
-    """Transforma uma descrição simples do round em uma linha igual às do CSV."""
     linha = pd.DataFrame(0, index=[0], columns=COLUNAS_ORIGINAIS, dtype=float)
     linha["time_left"] = tempo
     linha["bomb_planted"] = int(bomba)
     linha["ct_players_alive"], linha["t_players_alive"] = ct_vivos, t_vivos
-    # Se a vida não for informada, considera todos com vida cheia
     linha["ct_health"] = ct_vida if ct_vida is not None else 100 * ct_vivos
     linha["t_health"] = t_vida if t_vida is not None else 100 * t_vivos
     linha["ct_armor"] = 100 * ct_vivos if ct_colete else 0
@@ -37,7 +31,6 @@ def montar_linha(mapa, tempo, bomba, ct_vivos, t_vivos, ct_armas, t_armas,
         linha[f"ct_weapon_{arma}"] = qtd
     for arma, qtd in t_armas.items():
         linha[f"t_weapon_{arma}"] = qtd
-    # Calcula as colunas da engenharia de atributos, igual no treino
     return criar_atributos(linha)[COLUNAS]
 
 
@@ -51,7 +44,6 @@ def prever(descricao, **cenario):
 
 
 if __name__ == "__main__":
-    # --- 2. Cenários de exemplo ---
     print("=== Cenários ===")
     prever("Início do round, 5x5, ambos de rifle (Mirage)",
            mapa="de_mirage", tempo=115, bomba=False, ct_vivos=5, t_vivos=5,
@@ -73,7 +65,6 @@ if __name__ == "__main__":
            mapa="de_inferno", tempo=60, bomba=False, ct_vivos=3, t_vivos=3,
            ct_armas={"awp": 1, "m4a4": 2}, t_armas={"ak47": 3}, ct_kits=3)
 
-    # --- 3. "E se...?": muda uma coisa só e vê a probabilidade mudar ---
     print("\n=== E se os CTs fossem morrendo? (5 T vivos, rifles, Inferno) ===")
     for ct_vivos in range(5, 0, -1):
         prever(f"{ct_vivos} CT x 5 T",

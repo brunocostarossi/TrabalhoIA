@@ -1,6 +1,3 @@
-# ATENÇÃO: este passo usa os rótulos ORIGINAIS do CSV, antes da descoberta do
-# passo 7. A versão com rótulos corrigidos está em passo10_graficos.py. Ver README.
-
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import accuracy_score
@@ -12,7 +9,6 @@ modelo = HistGradientBoostingClassifier(random_state=42).fit(X_treino, y_treino)
 acc_base = accuracy_score(y_teste, modelo.predict(X_teste))
 print(f"Acurácia sem embaralhar nada: {acc_base:.4f}\n")
 
-# Agrupa as colunas por "conceito" (as 103 colunas viram 11 ideias)
 colunas = X_teste.columns
 grupos = {
     "vida": ["ct_health", "t_health"],
@@ -28,12 +24,11 @@ grupos = {
     "mapa": [c for c in colunas if c.startswith("map_")],
 }
 
-# Importância por permutação: embaralha o grupo inteiro e mede a queda
 rng = np.random.default_rng(42)
 resultados = {}
 for nome, cols in grupos.items():
     quedas = []
-    for _ in range(5):  # repete 5 vezes para reduzir o efeito do acaso
+    for _ in range(5): 
         X_embaralhado = X_teste.copy()
         ordem = rng.permutation(len(X_teste))
         X_embaralhado[cols] = X_teste[cols].values[ordem]

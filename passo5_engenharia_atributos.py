@@ -1,7 +1,3 @@
-# ATENÇÃO: este passo usa os rótulos ORIGINAIS do CSV, antes da descoberta do
-# passo 7 (a 1ª foto do período de compra traz o vencedor do round anterior).
-# As notas aqui ficam ~3 pontos acima do resultado final. Ver README.
-
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import make_pipeline
@@ -10,8 +6,6 @@ from sklearn.model_selection import TimeSeriesSplit, cross_val_score
 
 from passo1_preparacao import carregar_dados
 
-# Validação cruzada temporal: divide o TREINO em 5 blocos em ordem e
-# sempre treina no passado e valida no bloco seguinte. O teste fica guardado.
 validacao = TimeSeriesSplit(n_splits=5)
 
 versoes = {
