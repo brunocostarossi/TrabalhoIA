@@ -1,0 +1,327 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{url}
+
+\title{Previsão do vencedor de rounds de CS:GO com CNN 1D e GRU}
+\author{Equipe: Bruno Costa Rossi (trabalho individual)}
+\date{Introdução ao Aprendizado Profundo -- Segundo Trabalho -- 2026-2}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Este trabalho prevê o vencedor de rounds de CS:GO a partir de fotos do estado do jogo tiradas a cada 20 segundos, aproximadamente. Foram comparadas uma CNN 1D causal e uma GRU, que recebem as 8 fotos mais recentes do round, com uma GRU que vê só a foto atual e com o Gradient Boosting da primeira fase do projeto. Com 5 sementes por rede, todas as variantes ficaram entre 70,7\% e 71,0\% de acurácia no teste, empatadas entre si e com o Gradient Boosting (70,8\%), que teve probabilidades um pouco melhores (Brier 0,175 contra 0,177 a 0,179). Ver a sequência de fotos não trouxe ganho mensurável: a GRU com e sem histórico acertou 70,8\%. O trabalho também corrigiu um erro na separação dos rounds que inflava os resultados da primeira versão.
+\end{abstract}
+
+\section{Definição do problema}
+
+O objetivo do trabalho é prever, a partir do estado de um round de CS:GO em um certo instante, qual time vai vencer o round: os Contra-Terroristas (CT) ou os Terroristas (T). A saída do modelo é a probabilidade de vitória do CT, o que torna o problema uma classificação binária.
+
+Para quem não conhece o jogo: em cada round, dois times de cinco jogadores se enfrentam. Os Terroristas tentam plantar uma bomba, e os Contra-Terroristas tentam impedir. O T vence o round se eliminar todos os CT ou se a bomba explodir. O CT vence se eliminar todos os T antes de a bomba ser plantada, se desarmar a bomba ou se o tempo acabar sem que ela tenha sido plantada. Com o kit de desarme, o CT desarma a bomba em 5 segundos, em vez de 10 \cite{regras}. Antes de cada round há um período de compra, em que os times gastam o dinheiro acumulado em armas e equipamentos. Na base, isso aparece no tempo restante: ele vai até 115 segundos com o round em andamento, passa a contar os 40 segundos até a explosão quando a bomba é plantada e fica acima de 115 segundos nas fotos do período de compra.
+
+A base usada é a \emph{CS:GO Round Winner Classification}, disponível no Kaggle \cite{kaggle}. Ela registra cada round como uma sequência de fotos tiradas a cada 20 segundos, aproximadamente. Cada foto tem 96 colunas que descrevem o estado do jogo naquele momento: tempo restante, placar, mapa, se a bomba foi plantada, vida, colete, capacetes, dinheiro, kits de desarme, jogadores vivos e a quantidade de cada arma e granada de cada time. Como as fotos de um mesmo round estão em ordem, o problema pode ser tratado como uma série temporal \cite{hewamalage2021}, um dos temas sugeridos na disciplina. Para cada instante $t$, a rede recebe as fotos $t-7, \dots, t$ do mesmo round e estima a probabilidade de o CT vencer. Apenas fotos do passado são usadas.
+
+A pergunta que o trabalho tenta responder é se observar a evolução do round ajuda a prever o vencedor melhor do que olhar só a foto atual. Para isso foram comparadas uma CNN 1D e uma rede recorrente GRU, além de uma versão da GRU que vê apenas a foto atual. O Gradient Boosting, modelo escolhido na primeira fase do projeto, foi usado como referência, com e sem informação da foto anterior. Na primeira fase, redes densas que olham uma foto por vez acertaram de 67,5\% a 68,7\% na validação cruzada temporal feita só com os dados de treino, contra 72,3\% do Gradient Boosting; esse resultado motivou esta segunda fase, em que as redes passam a ver a sequência de fotos do round.
+
+A hipótese testada é que as redes que veem a sequência de fotos acertam mais do que os modelos que veem uma foto só. Os modelos são comparados no conjunto de teste pela acurácia e pelo Brier score \cite{brier1950}, que mede a qualidade da probabilidade prevista. A perda no conjunto de validação é usada para escolher a configuração e a época de cada rede.
+
+Modelos de probabilidade de vitória já são usados em esportes tradicionais. Lock e Nettleton estimaram a chance de vitória antes de cada jogada da NFL e mostraram que essa estimativa ajuda a avaliar jogadas e decisões do técnico \cite{lock2014}. Em CS:GO, Xenopoulos et al.\ usaram a mudança na chance de vitória para avaliar as ações dos jogadores \cite{xenopoulos2020}, e um modelo da chance de vitória no início do round para avaliar as decisões de compra dos times \cite{xenopoulos2021}. Um modelo como o deste trabalho pode servir para essas mesmas tarefas, para mostrar a chance de vitória ao público durante as transmissões e para encontrar automaticamente os momentos decisivos de uma partida. O repositório inclui uma demonstração dessa aplicação: um simulador em HTML (pasta \texttt{interface/}) em que o usuário monta um momento do round e vê a probabilidade de vitória de cada time. O simulador usa um Gradient Boosting da primeira fase, e não as redes deste trabalho.
+
+\section{Referências utilizadas}
+
+A Tabela~\ref{tab:refs} lista as referências e o papel de cada uma no trabalho. A lista completa está no final do documento.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.2cm}p{10.3cm}}
+\toprule
+Referência & Como foi usada \\
+\midrule
+Lillelund \cite{kaggle} & Base de dados (fotos dos rounds e rótulo do vencedor). \\
+Counter-Strike Wiki \cite{regras} & Regras do round e tempos de desarme da bomba (Seção 1). \\
+Lock e Nettleton \cite{lock2014}; Xenopoulos et al.\ \cite{xenopoulos2021} & Aplicações de modelos de probabilidade de vitória (Seção 1). \\
+Cho et al.\ \cite{cho2014} & Definição da GRU (Seção 3.2). \\
+Hochreiter e Schmidhuber \cite{hochreiter1997}; Staudemeyer e Rothstein Morris \cite{staudemeyer2019}; Chung et al.\ \cite{chung2014} & LSTM e o problema de memória das redes recorrentes; comparação entre GRU e LSTM. \\
+Hewamalage et al.\ \cite{hewamalage2021} & Uso de redes recorrentes em séries temporais; base para tratar o round como série. \\
+Bai et al.\ \cite{bai2018} & Convolução causal e dilatada em sequências; comparação entre CNN e redes recorrentes. \\
+Nair e Hinton \cite{nair2010} & Ativação ReLU usada na CNN. \\
+Kingma e Ba \cite{kingma2015}; Loshchilov e Hutter \cite{loshchilov2019} & Otimizador Adam; diferença entre a penalidade L2 do \texttt{weight\_decay} do Adam e o decaimento de pesos desacoplado (AdamW). \\
+Srivastava et al.\ \cite{srivastava2014} & Dropout como regularização. \\
+Prechelt \cite{prechelt1998} & Parada antecipada pela perda de validação. \\
+Friedman \cite{friedman2001}; Ke et al.\ \cite{ke2017} & Gradient Boosting e a versão por histogramas (\texttt{HistGradientBoostingClassifier}) usada como referência. \\
+Grinsztajn et al.\ \cite{grinsztajn2022}; Shwartz-Ziv e Armon \cite{shwartzziv2022} & Por que modelos de árvore costumam empatar ou vencer redes em dados tabulares; usado na discussão dos resultados. \\
+Brier \cite{brier1950} & Brier score, para avaliar as probabilidades. \\
+Efron e Tibshirani \cite{efron1993} & Bootstrap usado nos intervalos de confiança. \\
+Xenopoulos et al.\ \cite{xenopoulos2020}; Xenopoulos e Silva \cite{xenopoulos2022,gnn2022} & Trabalhos sobre CS:GO: valor das ações dos jogadores, base com posições dos jogadores e redes em grafo; aplicações e trabalhos futuros. \\
+Paszke et al.\ \cite{paszke2019} e documentação do PyTorch & Implementação das redes: \texttt{Conv1d}, \texttt{GRU} (equações da Seção 3.2), \texttt{BCEWithLogitsLoss} e \texttt{Adam}. \\
+Pedregosa et al.\ \cite{pedregosa2011}; Harris et al.\ \cite{harris2020}; McKinney \cite{mckinney2010}; Hunter \cite{hunter2007} & scikit-learn (Gradient Boosting e métricas), NumPy, pandas e Matplotlib. \\
+Claude, Anthropic \cite{claude} & Assistente de IA usado para ajudar a escrever o código, revisar a preparação dos dados (a revisão encontrou o erro na separação dos rounds descrito na Seção 4), redigir este relatório e a apresentação. Todos os números foram obtidos executando o código do repositório. \\
+Repositório do trabalho \cite{repositorio} & Código e dados das duas fases (passos 1 a 13) e o simulador. \\
+\bottomrule
+\end{tabular}
+\caption{Referências e uso no trabalho.}
+\label{tab:refs}
+\end{table}
+
+\section{Arquitetura da solução}
+
+A Figura~\ref{fig:arquitetura} resume o fluxo: as fotos do round são padronizadas e organizadas em uma janela com as 8 fotos mais recentes, que é processada pela CNN 1D causal ou pela GRU; uma camada linear produz um logit, e a sigmoide desse logit é a probabilidade de vitória do CT.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{graficos_v2/diagrama_arquitetura.png}
+\caption{Arquitetura das duas redes. $c$ é o número de filtros (CNN) ou de unidades (GRU). Cada rede tem a sua própria camada linear. Na variante dilatada da CNN, a segunda convolução tem dilatação 2 e a saída usa as fotos $t-6, \dots, t$.}
+\label{fig:arquitetura}
+\end{figure}
+
+\subsection{CNN 1D causal}
+
+Na convolução 1D, filtros deslizam ao longo do eixo do tempo. Cada filtro olha para algumas fotos consecutivas, com todos os atributos de cada uma, e aprende a reconhecer padrões locais, como a perda de jogadores seguida da bomba plantada. A convolução usada é causal: a sequência é completada apenas à esquerda, de modo que a saída no instante $t$ depende somente de $t$ e dos instantes anteriores \cite{bai2018}. Com duas camadas de núcleo 3, a saída do último instante enxerga as últimas 5 fotos, cerca de 80 segundos de jogo; as 3 fotos mais antigas da janela de 8 não são usadas. Por isso também foi testada uma variante com dilatação 2 na segunda camada, cujo campo receptivo é de 7 fotos.
+
+\subsection{GRU}
+
+A GRU \cite{cho2014} é uma rede recorrente que lê as fotos em ordem e mantém um estado oculto $h_t$ com um resumo do que já aconteceu no round. A cada passo, a porta de reinício $r_t$ decide quanto do estado anterior entra no cálculo de um novo candidato $\tilde h_t$, e a porta de atualização $z_t$ decide quanto do estado anterior é mantido e quanto é trocado pelo candidato. As equações abaixo são as que a camada \texttt{nn.GRU} do PyTorch, usada no código, calcula \cite{paszke2019}:
+\begin{align*}
+r_t &= \sigma(W_{ir} x_t + b_{ir} + W_{hr} h_{t-1} + b_{hr}),\\
+z_t &= \sigma(W_{iz} x_t + b_{iz} + W_{hz} h_{t-1} + b_{hz}),\\
+\tilde h_t &= \tanh\bigl(W_{in} x_t + b_{in} + r_t \odot (W_{hn} h_{t-1} + b_{hn})\bigr),\\
+h_t &= z_t \odot h_{t-1} + (1 - z_t) \odot \tilde h_t ,
+\end{align*}
+em que $x_t$ é a foto do instante $t$, $\sigma$ é a sigmoide e $\odot$ é o produto elemento a elemento. As matrizes $W_{i\cdot}$ atuam sobre a entrada e as $W_{h\cdot}$ sobre o estado, e os $b$ são vieses. Com $z_t$ perto de 1 o estado anterior é mantido; com $z_t$ perto de 0 ele é substituído pelo candidato. No artigo original, $r_t$ multiplica $h_{t-1}$ antes da matriz e os vieses são omitidos; o PyTorch aplica $r_t$ depois da multiplicação, como indica a sua documentação.
+
+A GRU foi inspirada na LSTM \cite{hochreiter1997}, mas é mais simples. As duas usam portas para guardar informação por muitos passos e reduzir o problema do gradiente que desaparece, mas a GRU não tem a célula de memória separada nem a porta de saída da LSTM. Por isso tem 3 blocos de pesos em vez de 4, ou seja, 25\% menos parâmetros na camada recorrente: com 112 entradas e 64 unidades, são 34.176 contra 45.568. Em comparações experimentais, as duas tiveram desempenho parecido \cite{chung2014}. O estado obtido após a última foto é usado para a classificação.
+
+As duas arquiteturas representam formas diferentes de memória. A CNN 1D olha para uma janela fixa das últimas fotos (5, ou 7 na variante dilatada) e processa todos os instantes em paralelo, enquanto a GRU acumula informação passo a passo. Para medir o efeito do histórico, também foi treinada a mesma GRU recebendo apenas a foto atual.
+
+\section{Implementação}
+
+O código está no arquivo \texttt{passo13\_cnn1d\_gru\_v2.py}, também disponível como notebook executado. A primeira versão, \texttt{passo13\_cnn1d\_gru.py}, ficou no repositório para registro. Os atributos derivados reaproveitam as funções de \texttt{passo1\_preparacao.py}, escritas na primeira fase do projeto.
+
+\paragraph{Separação dos rounds e correção dos rótulos.} Na primeira fase foi descoberto que a primeira foto do período de compra de cada round já mostra o round novo (placar atualizado, todos vivos), mas carrega o rótulo do round anterior. A primeira versão deste trabalho identificava essa foto pela regra \texttt{time\_left > 170}. Uma revisão posterior mostrou que, em parte das partidas, essa foto marca cerca de 167 segundos, e a regra não encontrava o início de 17\% dos rounds (15.554 rounds detectados contra 18.703 reais). Nesses rounds a foto com rótulo errado continuava na base, e as janelas de 8 fotos atravessavam rounds diferentes. A versão final separa os rounds pela mudança de placar ou de mapa (a cada round, um dos times ganha um ponto) e remove a primeira foto de todos eles. Depois da correção restam 103.707 fotos de 18.703 rounds, e nenhum round tem mais de um vencedor.
+
+\paragraph{Atributos.} O mapa é transformado em colunas binárias e são adicionados atributos derivados, como o valor do equipamento de cada time (a quantidade de cada arma, granada, capacete e kit de desarme multiplicada por um preço fixo e aproximado, mais o colete, proporcional à armadura; os preços estão em \texttt{passo1\_preparacao.py}) e as diferenças entre CT e T, totalizando 111 atributos por foto. Os atributos são padronizados com a média e o desvio padrão do conjunto de treino; 8 colunas de armas raras são constantes no treino e ficam divididas por 1.
+
+\paragraph{Divisão dos dados.} A divisão segue a ordem do arquivo, sem embaralhar: os primeiros 80\% das fotos formam o treino e os últimos 20\% o teste, e os últimos 15\% do treino formam a validação. Cada corte avança até o início do round seguinte, para que nenhum round fique dos dois lados. Resultam 70.526 fotos de treino (12.921 rounds), 12.444 de validação (2.154 rounds) e 20.737 de teste (3.628 rounds). O CT vence 48,4\%, 48,5\% e 49,2\% das fotos, respectivamente, então chutar sempre a classe mais frequente do treino (T) acerta 50,8\% do teste.
+
+\paragraph{Entrada e saída.} A entrada da rede é um tensor de dimensão (lote, 8, 112): as 8 fotos mais recentes do round, cada uma com os 111 atributos e um canal de máscara. Quando o round ainda tem menos de 8 fotos, as posições iniciais são preenchidas com zeros, e a máscara vale 0 nelas e 1 nas fotos reais. Como os atributos estão padronizados, um zero equivale à média do treino e se parece com uma foto comum; é a máscara que permite à rede distinguir uma posição vazia de uma foto real. Na CNN, o tensor é transposto para (lote, 112, 8), o formato esperado pela \texttt{Conv1d}. A saída é um único valor $s$ (logit), e $\hat p = \sigma(s)$ é a probabilidade de vitória do CT.
+
+\paragraph{Camadas.} A CNN 1D tem duas camadas \texttt{Conv1d} com núcleo 3, preenchimento causal, ativação ReLU \cite{nair2010} e dropout, seguidas de uma camada linear aplicada à saída do último instante. Com 64 filtros ela tem 33.985 parâmetros, e com 32 filtros, 13.921. A GRU tem uma camada recorrente seguida de dropout e de uma camada linear aplicada ao estado oculto final: 34.241 parâmetros com 64 unidades e 14.049 com 32. A Tabela~\ref{tab:camadas} mostra o formato da saída e o número de parâmetros de cada camada.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrr}
+\toprule
+Camada & Formato da saída & Base & Regularizada \\
+\midrule
+\multicolumn{4}{l}{\emph{CNN 1D causal}} \\
+Entrada & (lote, 8, 112) & -- & -- \\
+Transposição & (lote, 112, 8) & 0 & 0 \\
+Preenchimento causal & (lote, 112, 10) & 0 & 0 \\
+\texttt{Conv1d} + ReLU + dropout & (lote, $C$, 8) & 21.568 & 10.784 \\
+Preenchimento causal & (lote, $C$, 10) & 0 & 0 \\
+\texttt{Conv1d} + ReLU & (lote, $C$, 8) & 12.352 & 3.104 \\
+Último instante + dropout & (lote, $C$) & 0 & 0 \\
+Linear (logit) & (lote, 1) & 65 & 33 \\
+Total & & 33.985 & 13.921 \\
+\midrule
+\multicolumn{4}{l}{\emph{GRU}} \\
+Entrada & (lote, 8, 112) & -- & -- \\
+\texttt{GRU} (estado final) & (lote, $C$) & 34.176 & 14.016 \\
+Dropout & (lote, $C$) & 0 & 0 \\
+Linear (logit) & (lote, 1) & 65 & 33 \\
+Total & & 34.241 & 14.049 \\
+\bottomrule
+\end{tabular}
+\caption{Camadas das redes, formato da saída e número de parâmetros. $C$ é o número de filtros (CNN) ou o tamanho do estado oculto (GRU): 64 na configuração base e 32 na regularizada. Uma \texttt{Conv1d} de núcleo 3 tem $C_{\text{saída}}(3\,C_{\text{entrada}}+1)$ parâmetros, e a \texttt{GRU} tem $3(112C + C^2 + 2C)$. Na CNN dilatada, o segundo preenchimento tem 4 zeros em vez de 2, e o número de parâmetros não muda. A GRU que vê só a foto atual recebe (lote, 1, 112) e tem os mesmos parâmetros da GRU base.}
+\label{tab:camadas}
+\end{table}
+
+\paragraph{Perda e otimização.} A função de perda é a entropia cruzada binária, calculada a partir do logit (\texttt{BCEWithLogitsLoss}):
+\[
+L = -\frac{1}{N}\sum_{i=1}^{N} \left[ y_i \log \sigma(s_i) + (1-y_i)\log\left(1-\sigma(s_i)\right) \right].
+\]
+O otimizador é o Adam \cite{kingma2015}. O parâmetro \texttt{weight\_decay} do Adam do PyTorch soma uma penalidade L2 ao gradiente, o que não equivale ao decaimento de pesos desacoplado do AdamW \cite{loshchilov2019}. O treino usa lotes de 256 fotos e até 30 épocas, com parada antecipada \cite{prechelt1998} quando a perda de validação passa 5 épocas sem melhorar; os pesos da melhor época são restaurados. Uma época só conta como melhora quando a perda de validação cai mais de $10^{-4}$. A cada época, a ordem das janelas do treino é embaralhada, e o treino percorre 276 lotes. Isso não mistura passado e futuro, porque cada janela já carrega o próprio histórico, e treino, validação e teste continuam separados pela ordem do arquivo. A taxa de aprendizado é constante, e os pesos começam com a inicialização padrão do PyTorch, a partir da semente de cada execução.
+
+\paragraph{Modificações.} Em relação a uma implementação padrão, as modificações foram a convolução causal (e a variante dilatada), o canal de máscara para rounds curtos, a separação dos rounds pelo placar com a correção dos rótulos e a divisão temporal cortada no limite dos rounds. Também foi criada uma segunda configuração de hiperparâmetros mais regularizada, porque na primeira as redes passavam a decorar o treino depois de poucas épocas.
+
+\section{Treinamento e teste}
+
+A Tabela~\ref{tab:hiper} mostra as duas configurações testadas para cada arquitetura. Cada configuração foi treinada com 5 sementes (42, 1, 2, 3 e 4), e a escolha entre elas foi feita apenas pela média da perda de validação. Para a GRU venceu a configuração base (0,5062 contra 0,5083). Para a CNN 1D houve empate (0,5107 $\pm$ 0,0021 na base contra 0,5111 $\pm$ 0,0009 na regularizada), e a regra escolheu a base. A GRU sem histórico e a CNN dilatada usam as configurações escolhidas para a GRU e para a CNN, respectivamente.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Hiperparâmetro & Base & Regularizada \\
+\midrule
+Filtros (CNN) ou unidades (GRU) & 64 & 32 \\
+Dropout & 0,2 & 0,5 \\
+Taxa de aprendizado & $10^{-3}$ & $3\times10^{-4}$ \\
+Decaimento de pesos (L2) & $10^{-5}$ & $10^{-4}$ \\
+Lote, épocas máximas, paciência & 256, 30, 5 & 256, 30, 5 \\
+\bottomrule
+\end{tabular}
+\caption{Configurações de hiperparâmetros.}
+\label{tab:hiper}
+\end{table}
+
+\paragraph{Convergência.} A Figura~\ref{fig:curvas} mostra as curvas de perda e acurácia da semente 42. Na configuração base, a perda de treino cai continuamente, mas a de validação atinge o mínimo na primeira época (CNN) ou na terceira (GRU) e depois sobe; na GRU, a acurácia de treino chega a 81\% na oitava época enquanto a de validação cai para 68\%. Nas 5 sementes, a melhor época média foi 1,2 na CNN base e 2,2 na GRU base. Com a configuração regularizada a perda de validação fica estável por muito mais tempo (melhor época média 4,4 na CNN e 14,2 na GRU), mas o valor mínimo ficou próximo de 0,51 nas duas configurações. A diferença de 3 a 4 pontos percentuais entre a acurácia de treino e a de validação se deve em parte ao sobreajuste e em parte ao fato de a validação conter partidas posteriores às do treino, com outra proporção de mapas.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{graficos_v2/curvas_convergencia.png}
+\caption{Perda e acurácia por época (semente 42). Linhas tracejadas: treino; linhas contínuas: validação; o ponto marca a época restaurada.}
+\label{fig:curvas}
+\end{figure}
+
+A Tabela~\ref{tab:treino} resume o treino nas 5 sementes. Todas as redes pararam pela parada antecipada, antes das 30 épocas. A perda no teste ficou próxima da perda de validação (de 0,009 a 0,016 maior) e bem abaixo da perda de 0,693 de uma previsão constante de 50\%. O treino foi feito em CPU (AMD Ryzen 5 5500, 12 threads), com PyTorch 2.15.0; a execução completa do script, com as 5 sementes de todas as redes e os Gradient Boosting, levou cerca de 14 minutos. Os tempos incluem a avaliação na validação ao fim de cada época e, na semente 42, também no treino, para as curvas.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Modelo & Épocas & Melhor época & Perda val. & Perda teste & Parâmetros & Tempo (s) \\
+\midrule
+CNN 1D base$^*$ & 6,2 & 1,2 & 0,5107 & 0,5211 & 33.985 & 29,1 \\
+CNN 1D regularizada & 9,4 & 4,4 & 0,5111 & 0,5199 & 13.921 & 27,4 \\
+CNN 1D dilatada & 6,2 & 1,2 & 0,5102 & 0,5210 & 33.985 & 19,1 \\
+GRU base$^*$ & 7,2 & 2,2 & 0,5062 & 0,5219 & 34.241 & 28,5 \\
+GRU regularizada & 19,2 & 14,2 & 0,5083 & 0,5204 & 14.049 & 49,0 \\
+GRU só com a foto atual & 8,6 & 3,6 & 0,5047 & 0,5192 & 34.241 & 8,8 \\
+\bottomrule
+\end{tabular}
+\caption{Treino das redes (médias de 5 sementes): épocas executadas até a parada antecipada, época cujos pesos foram restaurados, perda (entropia cruzada) na validação e no teste, número de parâmetros e tempo de treino por execução. $^*$Configurações escolhidas pela validação.}
+\label{tab:treino}
+\end{table}
+
+\paragraph{Resultados.} A Tabela~\ref{tab:resultados} resume os resultados. As redes foram avaliadas com os pesos da melhor época de validação, e os valores são médias das 5 sementes. A coluna ``compra'' corresponde às fotos do período de compra (\texttt{time\_left} acima de 115 s, o tempo máximo de um round, 17\% do teste), e a coluna ``andamento'' ao restante. O Brier score \cite{brier1950} é o erro quadrático médio da probabilidade prevista; um chute fixo de 50\% teria Brier 0,250.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lccccccc}
+\toprule
+Modelo & Treino & Valid. & Teste & Compra & Andam. & Brier & AUC \\
+\midrule
+CNN 1D base$^*$ & 73,9\% & 70,8\% & 70,7\% $\pm$ 0,3 & 55,2\% & 74,0\% & 0,178 & 0,803 \\
+CNN 1D regularizada & 73,9\% & 70,9\% & 71,0\% $\pm$ 0,2 & 55,6\% & 74,2\% & 0,177 & 0,805 \\
+CNN 1D dilatada & 74,0\% & 70,8\% & 70,7\% $\pm$ 0,3 & 55,5\% & 73,9\% & 0,178 & 0,804 \\
+GRU base$^*$ & 74,4\% & 71,3\% & 70,8\% $\pm$ 0,4 & 55,7\% & 74,0\% & 0,179 & 0,802 \\
+GRU regularizada & 74,4\% & 71,0\% & 71,0\% $\pm$ 0,2 & 55,7\% & 74,2\% & 0,178 & 0,804 \\
+GRU só com a foto atual & 74,9\% & 71,1\% & 70,8\% $\pm$ 0,5 & 55,6\% & 74,0\% & 0,178 & 0,804 \\
+\midrule
+GB só com a foto atual & 78,8\% & 71,8\% & 70,3\% & 54,2\% & 73,6\% & 0,175 & 0,806 \\
+GB com a foto anterior & 78,7\% & 71,7\% & 70,8\% & 54,1\% & 74,3\% & 0,175 & 0,808 \\
+Chute da classe majoritária & -- & -- & 50,8\% & 47,9\% & 51,4\% & 0,250 & -- \\
+\bottomrule
+\end{tabular}
+\caption{Acurácia em treino, validação e teste (redes: média $\pm$ desvio padrão de 5 sementes), e Brier score e AUC no teste. $^*$Configurações escolhidas pela validação. Os Gradient Boosting (GB) foram treinados só com o conjunto de treino, como as redes; ``com a foto anterior'' indica os atributos de variação em relação à foto anterior do round, usados na primeira fase.}
+\label{tab:resultados}
+\end{table}
+
+\paragraph{As diferenças são maiores que o ruído?} Fotos do mesmo round são correlacionadas, então os intervalos de confiança foram calculados por bootstrap agrupado por round \cite{efron1993}: sorteiam-se rounds inteiros do teste, com reposição, 2.000 vezes. Para as redes usou-se o acerto médio das 5 sementes em cada foto. As diferenças abaixo estão em pontos percentuais de acurácia. A diferença entre a GRU com histórico e a GRU sem histórico foi de +0,01 ponto (IC 95\%: $-0{,}36$ a $+0{,}41$); entre a CNN base e a GRU base, $-0{,}11$ ponto ($-0{,}48$ a $+0{,}24$); entre a CNN dilatada e a CNN base, +0,02 ponto ($-0{,}14$ a $+0{,}18$); e entre a CNN base e o Gradient Boosting com a foto anterior, $-0{,}04$ ponto ($-0{,}82$ a $+0{,}73$). Nenhuma diferença entre os modelos é distinguível do ruído. O desvio entre sementes de uma mesma rede (0,2 a 0,5 ponto) já é maior que a maior parte dessas diferenças.
+
+\paragraph{O histórico ajuda?} Não, nesta base. A GRU com 8 fotos e a GRU só com a foto atual tiveram a mesma acurácia (70,8\%), e a GRU sem histórico teve até a menor perda de validação entre todas as redes (0,5047). Aumentar o campo receptivo da CNN de 5 para 7 fotos também não mudou nada. A Figura~\ref{fig:posicao} mostra que as curvas por posição da foto se sobrepõem em todas as posições. Na 1ª foto do round a janela só contém a foto atual, então as diferenças entre os modelos nessa posição medem apenas a variação entre treinos. A explicação provável é que cada foto já resume o estado acumulado do round (jogadores vivos, vida, equipamento, bomba), de modo que as fotos anteriores acrescentam pouca informação. A acurácia cresce ao longo do round, de 64\% na 1ª foto para cerca de 79\% na 6ª, porque o resultado vai ficando definido. Ela cai na 8ª foto em diante (66\%): são as fotos dos rounds mais longos, nos quais o resultado parece ficar indefinido por mais tempo.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{graficos_v2/acuracia_por_posicao.png}
+\caption{Acurácia no teste de acordo com a posição da foto dentro do round (média das 5 sementes; $n$ = número de fotos).}
+\label{fig:posicao}
+\end{figure}
+
+\paragraph{Probabilidades e erros.} As redes e o Gradient Boosting estão bem calibrados (Figura~\ref{fig:calib}): quando o modelo prevê X\%, o CT vence perto de X\% das vezes. O Gradient Boosting teve probabilidades um pouco melhores (Brier 0,175 contra 0,177 a 0,179 das redes), o que concorda com a literatura sobre dados tabulares \cite{grinsztajn2022,shwartzziv2022}. Na matriz de confusão da CNN base (semente 42), o modelo acerta 75,3\% das vitórias do CT e 66,9\% das vitórias do T. Todos os modelos acertam cerca de 55\% no período de compra, quando todos os jogadores estão vivos e o resultado ainda é incerto, e cerca de 74\% com o round em andamento. Como o limite de aproximadamente 71\% se repete em todos os modelos, configurações e sementes, ele parece vir da informação disponível na base, que não tem a posição dos jogadores nem a identidade dos times, e não da arquitetura.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\textwidth]{graficos_v2/calibracao.png}
+\caption{Calibração no teste: probabilidade prevista contra frequência real de vitória do CT, por faixas de 10\%.}
+\label{fig:calib}
+\end{figure}
+
+\paragraph{Efeito da correção dos rótulos.} Na primeira versão, com a regra antiga de separação dos rounds, a CNN regularizada chegava a 71,8\% no teste e a GRU com histórico parecia ganhar 0,6 ponto da GRU sem histórico. Esses números vinham de uma única semente e incluíam as fotos com rótulo do round anterior, que os modelos acertavam em mais de 90\% dos casos porque o dinheiro e o equipamento revelam quem venceu o round anterior. Com 5 sementes e a regra antiga, a GRU com histórico já ficava em 71,2\% contra 71,3\% sem histórico. A correção reduziu as acurácias médias entre 0,4 e 0,6 ponto (0,8 ponto em relação ao número da primeira versão) e eliminou a vantagem aparente do histórico.
+
+\section{Conclusão}
+
+As duas arquiteturas convergiram quando controladas com dropout, decaimento de pesos e parada antecipada, e todas as variantes ficaram entre 70,7\% e 71,0\% de acurácia no teste, empatadas entre si e com o Gradient Boosting. Tratar o round como sequência não trouxe ganho mensurável: a informação útil já está na foto atual. Como trabalho futuro, a posição dos jogadores no mapa, extraída das demos das partidas \cite{xenopoulos2022}, poderia ser usada com redes em grafo \cite{gnn2022} ou Transformers.
+
+O código e os dados estão no repositório do trabalho \cite{repositorio}: \url{https://github.com/brunocostarossi/TrabalhoIA}. Para reproduzir os resultados, basta instalar as versões listadas no arquivo \texttt{requirements.txt} do repositório (Python 3.14, pandas 3.1.0, NumPy 2.5.4, scikit-learn 1.9.1, Matplotlib 3.11.2 e PyTorch 2.15.0) e executar \texttt{passo13\_cnn1d\_gru\_v2.py}. A execução completa levou cerca de 14 minutos. As sementes são fixas, mas o treino em CPU com várias threads não é garantidamente determinístico, então os números podem variar alguns décimos de ponto percentual.
+
+\begin{thebibliography}{99}
+
+\bibitem{kaggle} C. Lillelund. \emph{CS:GO Round Winner Classification}. Base de dados, Kaggle, versão 3, 2020. Licença CC0 (domínio público). Dados de cerca de 700 demos de torneios de 2019 e 2020, publicados originalmente pela Skybox. \url{https://www.kaggle.com/datasets/christianlillelund/csgo-round-winner-classification}. Acesso em: 4 dez. 2026.
+
+\bibitem{cho2014} K. Cho et al. Learning phrase representations using RNN encoder-decoder for statistical machine translation. In: \emph{Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing (EMNLP)}, p.~1724--1734, 2014. arXiv:1406.1078.
+
+\bibitem{hochreiter1997} S. Hochreiter, J. Schmidhuber. Long short-term memory. \emph{Neural Computation}, 9(8):1735--1780, 1997.
+
+\bibitem{staudemeyer2019} R. C. Staudemeyer, E. Rothstein Morris. Understanding LSTM -- a tutorial into long short-term memory recurrent neural networks. arXiv:1909.09586, 2019.
+
+\bibitem{hewamalage2021} H. Hewamalage, C. Bergmeir, K. Bandara. Recurrent neural networks for time series forecasting: current status and future directions. \emph{International Journal of Forecasting}, 37(1):388--427, 2021.
+
+\bibitem{bai2018} S. Bai, J. Z. Kolter, V. Koltun. An empirical evaluation of generic convolutional and recurrent networks for sequence modeling. arXiv:1803.01271, 2018.
+
+\bibitem{nair2010} V. Nair, G. E. Hinton. Rectified linear units improve restricted Boltzmann machines. \emph{ICML}, 2010.
+
+\bibitem{kingma2015} D. P. Kingma, J. Ba. Adam: a method for stochastic optimization. In: \emph{3rd International Conference on Learning Representations (ICLR)}, San Diego, 2015. arXiv:1412.6980.
+
+\bibitem{loshchilov2019} I. Loshchilov, F. Hutter. Decoupled weight decay regularization. \emph{ICLR}, 2019. arXiv:1711.05101.
+
+\bibitem{srivastava2014} N. Srivastava et al. Dropout: a simple way to prevent neural networks from overfitting. \emph{Journal of Machine Learning Research}, 15(56):1929--1958, 2014.
+
+\bibitem{prechelt1998} L. Prechelt. Early stopping -- but when? In: \emph{Neural Networks: Tricks of the Trade}. Lecture Notes in Computer Science. Springer, 1998, p.~55--69.
+
+\bibitem{friedman2001} J. H. Friedman. Greedy function approximation: a gradient boosting machine. \emph{Annals of Statistics}, 29(5):1189--1232, 2001.
+
+\bibitem{ke2017} G. Ke et al. LightGBM: a highly efficient gradient boosting decision tree. \emph{NeurIPS}, 2017.
+
+\bibitem{grinsztajn2022} L. Grinsztajn, E. Oyallon, G. Varoquaux. Why do tree-based models still outperform deep learning on typical tabular data? In: \emph{Advances in Neural Information Processing Systems 35 (NeurIPS 2022), Datasets and Benchmarks Track}, p.~507--520, 2022. arXiv:2207.08815.
+
+\bibitem{shwartzziv2022} R. Shwartz-Ziv, A. Armon. Tabular data: deep learning is not all you need. \emph{Information Fusion}, 81:84--90, 2022. arXiv:2106.03253.
+
+\bibitem{brier1950} G. W. Brier. Verification of forecasts expressed in terms of probability. \emph{Monthly Weather Review}, 78(1):1--3, 1950.
+
+\bibitem{efron1993} B. Efron, R. J. Tibshirani. \emph{An Introduction to the Bootstrap}. Chapman \& Hall, 1993.
+
+\bibitem{xenopoulos2020} P. Xenopoulos, H. Doraiswamy, C. Silva. Valuing player actions in Counter-Strike: Global Offensive. In: \emph{2020 IEEE International Conference on Big Data}, p.~1283--1292, 2020. arXiv:2011.01324.
+
+\bibitem{xenopoulos2022} P. Xenopoulos, C. Silva. ESTA: an esports trajectory and action dataset. arXiv:2209.09861, 2022.
+
+\bibitem{gnn2022} P. Xenopoulos, C. Silva. Graph neural networks to predict sports outcomes. \emph{IEEE Big Data}, 2021. arXiv:2207.14124.
+
+\bibitem{paszke2019} A. Paszke et al. PyTorch: an imperative style, high-performance deep learning library. In: \emph{Advances in Neural Information Processing Systems 32 (NeurIPS 2019)}, 2019. arXiv:1912.01703. Versão usada: 2.15.0 (CPU). Documentação: \url{https://pytorch.org/docs/stable/}.
+
+\bibitem{pedregosa2011} F. Pedregosa et al. Scikit-learn: machine learning in Python. \emph{Journal of Machine Learning Research}, 12(85):2825--2830, 2011. Versão usada: 1.9.1.
+
+\bibitem{harris2020} C. R. Harris et al. Array programming with NumPy. \emph{Nature}, 585:357--362, 2020.
+
+\bibitem{mckinney2010} W. McKinney. Data structures for statistical computing in Python. \emph{Proceedings of the 9th Python in Science Conference}, 56--61, 2010.
+
+\bibitem{hunter2007} J. D. Hunter. Matplotlib: a 2D graphics environment. \emph{Computing in Science \& Engineering}, 9(3):90--95, 2007.
+
+\bibitem{claude} Anthropic. \emph{Claude Opus 5.5}, modelo de linguagem, usado por meio do Claude Code em novembro e dezembro de 2026. \url{https://www.anthropic.com/claude}. Acesso em: 4 dez. 2026.
+
+\bibitem{regras} Counter-Strike Wiki (Fandom). \emph{Bomb Defusal}. \url{https://counterstrike.fandom.com/wiki/Bomb_Defusal}. Acesso em: 4 dez. 2026.
+
+\bibitem{lock2014} D. Lock, D. Nettleton. Using random forests to estimate win probability before each play of an NFL game. \emph{Journal of Quantitative Analysis in Sports}, 10(2):197--205, 2014. DOI: 10.1515/jqas-2013-0100.
+
+\bibitem{xenopoulos2021} P. Xenopoulos, B. Coelho, C. Silva. Optimal team economic decisions in Counter-Strike. IJCAI 2021 AISA Workshop. arXiv:2109.12990, 2021.
+
+\bibitem{chung2014} J. Chung, C. Gulcehre, K. Cho, Y. Bengio. Empirical evaluation of gated recurrent neural networks on sequence modeling. \emph{NIPS 2014 Deep Learning and Representation Learning Workshop}. arXiv:1412.3555.
+
+\bibitem{repositorio} B. C. Rossi. \emph{TrabalhoIA}: código e dados do trabalho (primeira fase, passos 1 a 12, e aprendizado profundo, passo 13). GitHub, 2026. \url{https://github.com/brunocostarossi/TrabalhoIA}. Acesso em: 4 dez. 2026.
+
+\end{thebibliography}
+
+\end{document}
